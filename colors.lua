@@ -1,0 +1,18 @@
+return {
+  NIGHT = 1,
+  PURPLE = 2,
+  RED = 3,
+  ORANGE = 4,
+  YELLOW = 5,
+  LIME = 6,
+  GREEN = 7,
+  TEAL = 8,
+  NAVY = 9,
+  BLUE = 10,
+  SKY = 11,
+  CYAN = 12,
+  WHITE = 13,
+  SILVER = 14,
+  GRAY = 15,
+  SHADOW = 16,
+}
