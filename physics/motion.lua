@@ -3,7 +3,7 @@
 -- steps, so they move evenly at any refresh rate, up to one step late.
 local Motion = {}
 
-local FIELDS = { "x", "y", "cx", "cy" }
+local FIELDS = { "x", "y", "cx", "cy", "range" }
 
 -- The gun follows the ship but isn't an entity.
 local function each_body(state, fn)

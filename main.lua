@@ -1,29 +1,19 @@
-local dim = 480
-ARENA_W, ARENA_H = dim, dim
+CANVAS_W, CANVAS_H = 640, 640
 
-Dev = require("dev")
 Colors = require("colors")
 UI = require("ui.ui")
 Menu = require("ui.menu")
 Spr = require("spr")
 Sfx = require("sfx.sfx")
 Music = require("music.music")
-Entity = require("entities.entity")
-Enemy = require("entities.enemy")
-Collision = require("physics.collision")
-Bump = require("physics.bump")
-Player = require("entities.player")
-Tsuki = require("entities.tsuki")
-Scene = require("scenes.scene")
-Metadata = neko.read_json("metadata.json")
 ParticleManager = require("vfx.particle_manager")
 Starfield = require("vfx.starfield")
-Smear = require("entities.smear")
-Balance = require("balance")
+Smear = require("vfx.smear")
+Metadata = neko.read_json("metadata.json")
+Dev = require("dev") -- the old modules in it use the globals above, and the scenes use it
+Scene = require("scenes.scene")
 
-Balance.check()
-
-DEBUG_COLOR = Colors.RED
+require("sim.balance").check()
 
 function _config()
   -- @type Nekomata.Config
@@ -31,8 +21,8 @@ function _config()
     name = "Tsuki Defender",
     game_id = "com.kc00l.tsuki-defender",
     sprite_size = 8,
-    game_width = ARENA_W,
-    game_height = ARENA_H,
+    game_width = CANVAS_W,
+    game_height = CANVAS_H,
     max_fps = 240, -- draw on every refresh; the simulation still steps at 60 (scenes/scene.lua)
     -- pixel_perfect = true,
   }
@@ -41,7 +31,6 @@ end
 function _init()
   print("init: v" .. Metadata.version)
   State = {
-    show_debug = false,
     paused = false,
     particles = {},
     screen_shake = false,
@@ -62,11 +51,7 @@ function _update(dt)
     Scene.update(dt, State)
   end
 
-  for _, sketch in ipairs(Dev.sketches) do
-    if input.key_pressed(sketch.key) then
-      Scene.switch_to(State, sketch.scene)
-    end
-  end
+  Dev.update(State)
 end
 
 -- Draws while paused on purpose: pause exists to freeze a prototype and look at it, and

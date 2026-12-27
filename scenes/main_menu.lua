@@ -1,7 +1,17 @@
+local Descriptors = require("sim.descriptors")
+local Moon = require("sim.moon")
+local draw_moon = require("moon.draw_moon")
+
 local BACKGROUND_COLOR = Colors.NAVY
 local TEXT_COLOR = Colors.WHITE
 local TITLE_COLOR = Colors.YELLOW
 local SHADOW_COLOR = Colors.NIGHT
+
+-- The leg's Moon, with the sun on the other side: the options stand on its left, and can't be
+-- read on the lit one.
+local sun = Descriptors.MOON.tsuki
+local tsuki = { radius = sun.radius, integrity = sun.integrity, band = sun.band, phase = sun.phase, bearing = 0 }
+local backdrop = Moon.new(tsuki, Descriptors.MOON.arena)
 
 local MainMenu = {}
 
@@ -37,8 +47,8 @@ end
 local draw_title = function()
   local title = "Tsuki Defender"
   local scale = 4
-  Scene.center_text(title, scale, 20, 2 * scale / 2, 2 * scale / 2, SHADOW_COLOR, 1)
-  Scene.center_text(title, scale, 20, 0, 0, TITLE_COLOR, 1)
+  Scene.center_text(title, scale, 40, 2 * scale / 2, 2 * scale / 2, SHADOW_COLOR, 1)
+  Scene.center_text(title, scale, 40, 0, 0, TITLE_COLOR, 1)
 end
 
 local draw_instructions = function()
@@ -63,12 +73,12 @@ local draw_menu = function(state)
 
   -- name the page you are on, or a submenu just silently swaps the words under the title
   if state.page then
-    gfx.text_ex(state.page, start_x, start_y, 1, 0, Colors.GRAY, 1, 0)
+    gfx.text_ex(state.page, start_x, start_y, 1, 0, Colors.SILVER, 1, 0)
   end
 
   for i, opt in ipairs(current_options(state)) do
     local y = start_y + i * pad * scale
-    local text_color = Colors.GRAY
+    local text_color = Colors.SILVER
     if i == state.current_option then
       text_color = TITLE_COLOR
       gfx.circ_fill(
@@ -106,8 +116,6 @@ function MainMenu.init(state)
   state.current_option = 1
   state.page = nil -- nil = the top level
   Music.play(Music.MAIN_MENU)
-  state.stars = Starfield.init()
-  state.tsuki = Tsuki.spawn()
 end
 
 function MainMenu.close(state)
@@ -143,7 +151,7 @@ function MainMenu.update(_dt, state)
   if input.mouse_pressed(input.MOUSE_LEFT) or input.pressed(input.BTN1) then
     local opt = opts[state.current_option]
     if opt == OPTION.PLAY then
-      Scene.switch_to(state, Scene.GAMEPLAY)
+      Scene.switch_to(state, Scene.MOON_LEG)
     elseif opt == OPTION.PROTOTYPES then
       go_to_page(state, OPTION.PROTOTYPES)
     elseif opt == OPTION.BACK then
@@ -162,7 +170,7 @@ end
 
 function MainMenu.draw(state)
   gfx.clear(BACKGROUND_COLOR)
-  Tsuki.draw(state.tsuki)
+  draw_moon(backdrop)
   draw_title()
   draw_instructions()
   draw_menu(state)

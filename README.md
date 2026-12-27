@@ -1,29 +1,43 @@
 # Tsuki Defender
 
-A rat defends its cheese Moon. Pull and push invaders with a gravity gun, away from the soft side.
+A rat defends its cheese Moon. Pull and push invaders with a gravity staff, away from the soft side.
 
 One side of the Moon is hard and safe, the other is soft and edible. Pull invaders in, push them
-away, throw them at the hard side or at each other, and outlast every wave.
+away, and throw them at the hard side or at each other. Slow ones latch on and eat: pluck them off
+before they run with a piece. Bring loose pieces home gently and press them back in beside a hole.
+Five waves, one life.
 
 ## Play
 
-With [nekomata](https://github.com/nekomata-engine/nekomata) 4.0 on your `PATH`:
+With [nekomata](https://github.com/nekomata-engine/nekomata) 4.2 on your `PATH`:
 
 ```sh
 nekomata run .
 ```
 
-Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> and aim with the mouse. The left button
-pulls, the right one pushes. <kbd>Space</kbd> pauses, and <kbd>Esc</kbd> opens the menu where keys
+| | Keyboard and mouse | Gamepad |
+|---|---|---|
+| Fly | <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> | left stick or d-pad |
+| Aim | mouse | right stick |
+| Pull | left button | left trigger |
+| Push | right button | right trigger |
+
+<kbd>Space</kbd> pauses, and <kbd>Esc</kbd> opens the menu where keys
 can be changed.
 
 ## License
 
-The code is [MIT](LICENSE). The sounds and sprites are CC BY 4.0: see [LICENSE-ASSETS.md](LICENSE-ASSETS.md).
+The code is [MIT](LICENSE). The sounds and sprites are CC BY 4.0, and the rat is CC BY-SA 4.0: see
+[LICENSE-ASSETS.md](LICENSE-ASSETS.md).
 
 ## Credits
 
 - Game by kc00l
+- The rat, from the Liberated Pixel Cup collection: bluecarrot16, JaidynReiman, Benjamin K. Smith
+  (BenCreating), Evert, Eliza Wyatt (ElizaWy), TheraHedwig, MuffinElZangano, Durrani, Johannes
+  Sjölund (wulax), Stephen Challener (Redshrike), Napsio (Vitruvian Studio), Michael Whitlock
+  (bigbeargames), Matthew Krohn (makrohn), Nila122 and macmanmatty. Who made what is in
+  [images/rat_credits.txt](images/rat_credits.txt)
 - Colours: Sweetie 16 by GrafxKid
 - Made with [nekomata](https://github.com/nekomata-engine/nekomata)
 

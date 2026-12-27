@@ -30,6 +30,15 @@ Sfx.ACTION_START = {
   -- idle -> release handled separately
 }
 
+-- Beam work on a latched body
+Sfx.FUSE = "fuse"
+Sfx.SPALL = "spall"
+Sfx.CRUSH = "crush"
+
+-- Theft
+Sfx.ROBBED = "robbed"
+Sfx.THIEF_CAUGHT = "thief_caught"
+
 -- Enemy
 
 Sfx.ENEMY_BURST = "enemy_burst"

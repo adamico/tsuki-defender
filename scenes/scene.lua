@@ -1,19 +1,19 @@
 local MenuItems = require("ui.menu_items")
 local Motion = require("physics.motion")
-local Trails = require("vfx.trails")
+local Numbers = require("sim.numbers")
 local Scene = {}
 
-Scene.FIXED_DT = 1 / 60
+Scene.FIXED_DT = Numbers.STEP -- defined there because the sim can't read the engine's side
 
 Scene.MAIN_MENU = "main_menu"
-Scene.GAMEPLAY = "gameplay"
+Scene.MOON_LEG = "moon_leg"
 Scene.CREDITS = "credits"
 Scene.GAME_OVER = "game_over"
 Scene.VICTORY = "victory"
 
 local scenes = {
   [Scene.MAIN_MENU] = require("scenes." .. Scene.MAIN_MENU),
-  [Scene.GAMEPLAY] = require("scenes." .. Scene.GAMEPLAY),
+  [Scene.MOON_LEG] = require("scenes." .. Scene.MOON_LEG),
   [Scene.CREDITS] = require("scenes." .. Scene.CREDITS),
   [Scene.GAME_OVER] = require("scenes." .. Scene.GAME_OVER),
   [Scene.VICTORY] = require("scenes." .. Scene.VICTORY),
@@ -21,7 +21,7 @@ local scenes = {
 
 for _, sketch in ipairs(Dev.sketches) do
   Scene[string.upper(sketch.scene)] = sketch.scene
-  scenes[sketch.scene] = require("scenes." .. sketch.scene)
+  scenes[sketch.scene] = sketch.module
 end
 
 local function scene_for(key)
@@ -68,7 +68,6 @@ function Scene.update(dt, state)
     while state.accum >= Scene.FIXED_DT do
       Motion.remember(state)
       scene.fixed_update(Scene.FIXED_DT, state)
-      Trails.emit(state)
       state.accum = state.accum - (Scene.FIXED_DT)
     end
   end

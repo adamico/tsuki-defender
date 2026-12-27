@@ -3,7 +3,7 @@ local Starfield = {}
 local NUM_STARS = 1000
 local COLOR = Colors.SILVER
 
-function Starfield.init()
+function Starfield.init(w, h)
   local stars = {}
 
   for i = 1, NUM_STARS do
@@ -18,8 +18,8 @@ function Starfield.init()
     end
 
     table.insert(stars, {
-      x = math.random(0, neko.GAME_W),
-      y = math.random(0, neko.GAME_H),
+      x = math.random(0, w),
+      y = math.random(0, h),
       size = size,
       alpha = alpha,
     })
