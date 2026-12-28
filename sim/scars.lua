@@ -63,27 +63,27 @@ function Scars:lower(segment, amount)
   self.depths[segment] = depth > TRACE and depth or 0
 end
 
--- Every scar, as { segments, depth }: an unbroken run of segments that lost something, and all that
--- they lost.
+-- Every scar that can be closed, as { segments, depth }: an unbroken run of lit segments that lost
+-- something, and all that they lost. A scar the soft arc has moved off can't be.
 function Scars:all()
   local depths, count = self.depths, #self.depths
   local scars = {}
+  local function is_open(segment) return depths[segment] > 0 and self.ring[segment] == LIT end
   local function follow(first)
     local scar = { segments = {}, depth = 0 }
     for i = first, first + count - 1 do
       local segment = (i - 1) % count + 1
-      if depths[segment] == 0 then break end
+      if not is_open(segment) then break end
       scar.segments[#scar.segments + 1] = segment
       scar.depth = scar.depth + depths[segment]
     end
     scars[#scars + 1] = scar
   end
 
-  for i, depth in ipairs(depths) do
-    local before = depths[(i - 2) % count + 1]
-    if depth > 0 and before == 0 then follow(i) end
+  for i = 1, count do
+    if is_open(i) and not is_open((i - 2) % count + 1) then follow(i) end
   end
-  if #scars == 0 and depths[1] > 0 then follow(1) end -- all the way round
+  if #scars == 0 and is_open(1) then follow(1) end -- all the way round
   return scars
 end
 
@@ -108,20 +108,21 @@ function Scars:near(bearing, reach)
 end
 
 -- Closes these scars by this much, one after the other. Each gets shallower as a whole, and doesn't
--- close from one side.
+-- close from one side. Returns what they had no room for.
 function Scars:fill(scars, amount)
   for _, scar in ipairs(scars) do
-    if amount <= TRACE then return end
+    if amount <= TRACE then return 0 end
     local filled = math.min(scar.depth, amount)
     for _, segment in ipairs(scar.segments) do
       self:lower(segment, filled / scar.depth * self.depths[segment])
     end
     amount = amount - filled
   end
+  return amount > TRACE and amount or 0
 end
 
 -- Undoes a cut of the same bearing, body and amount. What is no longer there to close, because
--- something else has filled it, goes to the nearest scars, however far.
+-- something else has filled it, goes to the nearest scars, however far. Returns how much was closed.
 function Scars:uncut(bearing, body_radius, amount)
   local left = amount
   for _, part in ipairs(self:spread(bearing, body_radius)) do
@@ -129,7 +130,8 @@ function Scars:uncut(bearing, body_radius, amount)
     self:lower(part.segment, closed)
     left = left - closed
   end
-  if left > TRACE then self:fill(self:near(bearing, math.huge), left) end
+  if left <= TRACE then return amount end
+  return amount - self:fill(self:near(bearing, math.huge), left)
 end
 
 return Scars

@@ -1,5 +1,5 @@
--- The pilot's arrival, the waves, and the sound of each invader coming in. A telegraph itself is
--- silent: its sound plays when the invader enters.
+-- The pilot's arrival, the waves, the drift between them, and the sound of each invader coming in.
+-- A telegraph itself is silent: its sound plays when the invader enters.
 local SpawnEffect = require("vfx.spawn_effect")
 local Numbers = require("sim.numbers")
 
@@ -20,6 +20,10 @@ end
 
 function Waves.on.wave_started()
   Sfx.play(Sfx.WAVE_START)
+end
+
+function Waves.on.drifting()
+  Sfx.play(Sfx.DRIFT)
 end
 
 function Waves.on.spawned(event)

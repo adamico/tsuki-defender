@@ -5,6 +5,7 @@ Sfx.NAVIGATE = "navigate"
 
 -- Wave
 Sfx.WAVE_START = "confirm"
+Sfx.DRIFT = "drift"
 
 -- Game Over/Victory
 Sfx.GAME_OVER = "game_over"

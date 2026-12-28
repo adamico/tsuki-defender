@@ -1,22 +1,38 @@
 local Descriptors = require("sim.descriptors")
-local Moon = require("sim.moon")
-local draw_moon = require("moon.draw_moon")
+local Numbers = require("sim.numbers")
+local Face = require("moon.face")
+local MovingSky = require("vfx.moving_sky")
+local OptionList = require("ui.option_list")
 
-local BACKGROUND_COLOR = Colors.NAVY
 local TEXT_COLOR = Colors.WHITE
 local TITLE_COLOR = Colors.YELLOW
 local SHADOW_COLOR = Colors.NIGHT
 
--- The leg's Moon, with the sun on the other side: the options stand on its left, and can't be
--- read on the lit one.
-local sun = Descriptors.MOON.tsuki
-local tsuki = { radius = sun.radius, integrity = sun.integrity, band = sun.band, phase = sun.phase, bearing = 0 }
-local backdrop = Moon.new(tsuki, Descriptors.MOON.arena)
+-- A Moon that goes through all its phases, over and over, as in the sky: the light comes in from the
+-- right, and leaves to the left. Its sun has the bearing of the legs', so it shows the same holes.
+local MOON = { x = CANVAS_W / 2, y = 215, radius = 96 }
+local CYCLE_SECONDS = 60
+local OPTIONS_X, OPTIONS_Y = 275, 357 -- below it
+local PAGE_Y = 325 -- the name of the page, above its options
+local VERSION_Y = 88
+
+local moon -- made when the menu first opens
+local cycle = 0.09 -- how far through the phases it is: 0 is new, 0.5 is full. It opens on a thin crescent.
+
+local function sun_phase()
+  return math.pi * (1.5 - 2 * cycle)
+end
+
+local function make_moon()
+  local band = Numbers.moon.band * MOON.radius / Numbers.moon.radius
+  return Face.new(MOON.radius, { bearing = Descriptors.MOON.tsuki.bearing, band = band })
+end
 
 local MainMenu = {}
 
 local OPTION = {
   PLAY = "Play",
+  LEADERBOARD = "Leaderboard",
   CREDITS = "Credits",
   PROTOTYPES = "Prototypes",
   BACK = "Back",
@@ -25,6 +41,7 @@ local OPTION = {
 
 local options = {
   OPTION.PLAY,
+  OPTION.LEADERBOARD,
   OPTION.CREDITS,
 }
 
@@ -60,42 +77,19 @@ local draw_instructions = function()
   text = text .. "Select: [" .. up .. "]"
   text = text .. "/[" .. down .. "] - "
   text = text .. "Confirm: [" .. btn1 .. "/Left Mouse Button]"
-  gfx.text_ex(text,
-    neko.GAME_W / 4, neko.GAME_H - UI.padding * 5,
-    1, 0, TEXT_COLOR, 1, 0)
+  Scene.center_text(text, 1, neko.GAME_H - UI.padding * 5, 0, 0, TEXT_COLOR, 1)
 end
 
 local draw_menu = function(state)
-  local scale = 2
-  local start_x = neko.GAME_W / 4
-  local start_y = neko.GAME_H / 4
-  local pad = 16
-
   -- name the page you are on, or a submenu just silently swaps the words under the title
   if state.page then
-    gfx.text_ex(state.page, start_x, start_y, 1, 0, Colors.SILVER, 1, 0)
+    gfx.text_ex(state.page, OPTIONS_X, PAGE_Y, 1, 0, Colors.SILVER, 1, 0)
   end
-
-  for i, opt in ipairs(current_options(state)) do
-    local y = start_y + i * pad * scale
-    local text_color = Colors.SILVER
-    if i == state.current_option then
-      text_color = TITLE_COLOR
-      gfx.circ_fill(
-        start_x - pad + math.cos(neko.elapsed * 8),
-        y + pad - 3, 3 * scale,
-        text_color)
-      gfx.text_ex(opt, start_x + 2, y + 2, scale, 0, Colors.NIGHT, 1, 0)
-    end
-    gfx.text_ex(opt, start_x, y, scale, 0, text_color, 1, 0)
-  end
+  OptionList.draw(current_options(state), state.current_option, OPTIONS_X, OPTIONS_Y)
 end
 
 local draw_version = function()
-  local ver = Metadata.version
-  local ver_w, ver_h = neko.measure_text(ver)
-  gfx.text(ver, neko.GAME_W - ver_w - UI.padding,
-    neko.GAME_H - ver_h - UI.padding, TEXT_COLOR)
+  Scene.center_text("v" .. Metadata.version, 2, VERSION_Y, 0, 0, Colors.SILVER, 1)
 end
 
 if #Dev.sketches > 0 then
@@ -115,6 +109,7 @@ end
 function MainMenu.init(state)
   state.current_option = 1
   state.page = nil -- nil = the top level
+  moon = moon or make_moon()
   Music.play(Music.MAIN_MENU)
 end
 
@@ -123,23 +118,14 @@ function MainMenu.close(state)
   state.page = nil
 end
 
-function MainMenu.update(_dt, state)
+function MainMenu.update(dt, state)
+  MovingSky.update(dt)
+  cycle = (cycle + dt / CYCLE_SECONDS) % 1
+
   local opts = current_options(state)
 
-  if input.pressed(input.UP) then
-    state.current_option = state.current_option - (1)
-    if state.current_option < 1 then
-      state.current_option = #opts
-    end
-    Sfx.play(Sfx.NAVIGATE)
-  end
-  if input.pressed(input.DOWN) then
-    state.current_option = state.current_option + (1)
-    if state.current_option > #opts then
-      state.current_option = 1
-    end
-    Sfx.play(Sfx.NAVIGATE)
-  end
+  local confirmed
+  state.current_option, confirmed = OptionList.update(opts, state.current_option)
 
   -- BTN2 backs out of a submenu rather than doing nothing at the top level
   if state.page and input.pressed(input.BTN2) then
@@ -148,16 +134,18 @@ function MainMenu.update(_dt, state)
     return
   end
 
-  if input.mouse_pressed(input.MOUSE_LEFT) or input.pressed(input.BTN1) then
+  if confirmed then
     local opt = opts[state.current_option]
     if opt == OPTION.PLAY then
-      Scene.switch_to(state, Scene.MOON_LEG)
+      Scene.switch_to(state, Scene.MOON_LEGS[math.random(#Scene.MOON_LEGS)])
     elseif opt == OPTION.PROTOTYPES then
       go_to_page(state, OPTION.PROTOTYPES)
     elseif opt == OPTION.BACK then
       go_to_page(state, nil)
     elseif sketch_scenes[opt] then
       Scene.switch_to(state, sketch_scenes[opt])
+    elseif opt == OPTION.LEADERBOARD then
+      Scene.switch_to(state, Scene.LEADERBOARD)
     elseif opt == OPTION.CREDITS then
       Scene.switch_to(state, Scene.CREDITS)
     elseif opt == OPTION.QUIT then
@@ -169,8 +157,9 @@ function MainMenu.update(_dt, state)
 end
 
 function MainMenu.draw(state)
-  gfx.clear(BACKGROUND_COLOR)
-  draw_moon(backdrop)
+  MovingSky.draw()
+  moon:update(sun_phase())
+  moon:draw(MOON.x, MOON.y)
   draw_title()
   draw_instructions()
   draw_menu(state)

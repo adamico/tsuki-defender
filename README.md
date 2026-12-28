@@ -9,7 +9,7 @@ Five waves, one life.
 
 ## Play
 
-With [nekomata](https://github.com/nekomata-engine/nekomata) 4.2 on your `PATH`:
+With [nekomata](https://github.com/nekomata-engine/nekomata) 4.3 on your `PATH`:
 
 ```sh
 nekomata run .
@@ -25,6 +25,9 @@ nekomata run .
 <kbd>Space</kbd> pauses, and <kbd>Esc</kbd> opens the menu where keys
 can be changed.
 
+The game has an online leaderboard. It asks after your first run, and sends nothing before you say yes:
+then your three letters, a random id, and each best run's score, wave and time.
+
 ## License
 
 The code is [MIT](LICENSE). The sounds and sprites are CC BY 4.0, and the rat is CC BY-SA 4.0: see
@@ -39,6 +42,7 @@ The code is [MIT](LICENSE). The sounds and sprites are CC BY 4.0, and the rat is
   (bigbeargames), Matthew Krohn (makrohn), Nila122 and macmanmatty. Who made what is in
   [images/rat_credits.txt](images/rat_credits.txt)
 - Colours: Sweetie 16 by GrafxKid
+- Leaderboard library (`lib/leaderboard.lua`, MIT) and server by Nekomata
 - Made with [nekomata](https://github.com/nekomata-engine/nekomata)
 
 This repository gets a copy of the game at each release. Development happens elsewhere.

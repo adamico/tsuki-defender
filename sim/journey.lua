@@ -30,6 +30,7 @@ function Journey:finish(outcome)
   local moon = self.leg.moon
   local integrity = outcome == "won" and moon and math.floor(moon.integrity + 0.5) or 0
   local bonus = integrity * INTEGRITY_BONUS
+  local wave = self.leg.wave
   self.over = true
   self.result = {
     outcome = outcome,
@@ -39,6 +40,7 @@ function Journey:finish(outcome)
     bonus = bonus,
     total = self.score + bonus,
     seconds = self.seconds,
+    wave = wave and wave.index or 1, -- the one it reached
   }
 end
 

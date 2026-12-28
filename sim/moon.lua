@@ -1,4 +1,5 @@
--- Tsuki. Its surface is a ring: what a body meets at each place on the rim, worked out once.
+-- Tsuki. Its surface is a ring: what a body meets at each place on the rim. It is worked out once, and
+-- again whenever a drift changes the width of the soft arc.
 local Numbers = require("sim.numbers")
 local Physics = require("sim.physics")
 local Scars = require("sim.scars")
@@ -64,10 +65,11 @@ local function find_lit_ends(ring)
   return ends
 end
 
-function Moon.new(descriptor, arena)
+-- `soft` is how wide the lit arc is, in degrees, for a leg with a drift. The sun has no phase then.
+function Moon.new(descriptor, arena, soft)
   local sun = sun_of(descriptor)
-  local ring = build_ring(descriptor.radius, sun)
-  return setmetatable({
+  local ring = build_ring(descriptor.radius, not soft and sun)
+  local moon = setmetatable({
     x = arena.w / 2,
     y = arena.h / 2,
     vel = { x = 0, y = 0 },
@@ -81,6 +83,26 @@ function Moon.new(descriptor, arena)
     integrity = descriptor.integrity,
     max_integrity = descriptor.integrity,
   }, Moon)
+  if soft then moon:set_soft(soft) end
+  return moon
+end
+
+-- How far a segment of the ring is from the middle of the lit side, in radians either way.
+function Moon:off_bearing(segment)
+  local turn = ((segment - 1) / #self.ring * 2 * math.pi - self.sun.bearing) % (2 * math.pi)
+  return math.min(turn, 2 * math.pi - turn)
+end
+
+-- Makes the lit arc this many degrees wide, and the rest dark. `lit_to` is how far the arc reaches from
+-- its middle, in radians.
+function Moon:set_soft(degrees)
+  local lit_to = math.rad(degrees) / 2
+  local ring = self.ring
+  for i = 1, #ring do
+    ring[i] = self:off_bearing(i) <= lit_to and LIT or DARK
+  end
+  self.soft, self.lit_to = degrees, lit_to
+  self.lit_ends = find_lit_ends(ring)
 end
 
 -- Takes integrity away, never more than is left, and returns how much that was. It leaves a scar at
@@ -92,24 +114,24 @@ function Moon:lose(amount, bearing, body_radius)
   return lost
 end
 
--- Gives integrity back, never above what the Moon started with, and returns how much that was.
-local function restore(moon, amount)
-  local gained = math.min(moon.max_integrity - moon.integrity, amount)
-  moon.integrity = moon.integrity + gained
-  return gained
+-- How much of an amount the Moon can take back: never above what it started with.
+local function room_for(moon, amount)
+  return math.min(moon.max_integrity - moon.integrity, amount)
 end
 
--- Gives back what a body of this radius ate here, which closes the hole it dug.
+-- Gives back what a body of this radius ate here, which closes the hole it dug. Returns how much of
+-- that there was a scar for.
 function Moon:give_back(amount, bearing, body_radius)
-  local gained = restore(self, amount)
-  self.scars:uncut(bearing, body_radius, gained)
+  local gained = self.scars:uncut(bearing, body_radius, room_for(self, amount))
+  self.integrity = self.integrity + gained
   return gained
 end
 
 -- Takes in what a fuse returns, into these scars, one after the other.
 function Moon:fuse(amount, scars)
-  local gained = restore(self, amount)
+  local gained = room_for(self, amount)
   self.scars:fill(scars, gained)
+  self.integrity = self.integrity + gained
   return gained
 end
 

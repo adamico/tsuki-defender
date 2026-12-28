@@ -1,4 +1,5 @@
-local BACKGROUND_COLOR = Colors.NAVY
+local MovingSky = require("vfx.moving_sky")
+
 local TEXT_COLOR = Colors.WHITE
 local HEADING_COLOR = Colors.YELLOW
 
@@ -21,7 +22,8 @@ end
 function Credits.close(_state)
 end
 
-function Credits.update(_dt, state)
+function Credits.update(dt, state)
+  MovingSky.update(dt)
   if input.pressed(input.BTN1) or input.pressed(input.BTN2) then
     Sfx.play(Sfx.CANCEL)
     Scene.switch_to(state, Scene.MAIN_MENU)
@@ -43,7 +45,7 @@ local function draw_rat_artists()
 end
 
 function Credits.draw(_state)
-  gfx.clear(BACKGROUND_COLOR)
+  MovingSky.draw()
   Scene.center_text("CREDITS", 4, 40, 0, 0, TEXT_COLOR, 1)
   Scene.center_text("Game by kc00l", 2, 112, 0, 0, TEXT_COLOR, 1)
   Scene.center_text("Made with NEKOMATA", 2, 140, 0, 0, TEXT_COLOR, 1)

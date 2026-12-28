@@ -1,5 +1,7 @@
 CANVAS_W, CANVAS_H = 640, 640
 
+local GAME_ID = "com.kc00l.tsuki-defender"
+
 Colors = require("colors")
 UI = require("ui.ui")
 Menu = require("ui.menu")
@@ -11,15 +13,18 @@ Starfield = require("vfx.starfield")
 Smear = require("vfx.smear")
 Metadata = neko.read_json("metadata.json")
 Dev = require("dev") -- the old modules in it use the globals above, and the scenes use it
+Online = require("online")
 Scene = require("scenes.scene")
 
 require("sim.balance").check()
+Online.setup(GAME_ID)
 
 function _config()
   -- @type Nekomata.Config
   return {
     name = "Tsuki Defender",
-    game_id = "com.kc00l.tsuki-defender",
+    game_id = GAME_ID,
+    network = true, -- for the leaderboard
     sprite_size = 8,
     game_width = CANVAS_W,
     game_height = CANVAS_H,
@@ -35,6 +40,7 @@ function _init()
     particles = {},
     screen_shake = false,
   }
+  Online.load(State)
 
   Scene.switch_to(State, Scene.MAIN_MENU)
 end
@@ -51,6 +57,7 @@ function _update(dt)
     Scene.update(dt, State)
   end
 
+  Online.update(dt, State)
   Dev.update(State)
 end
 

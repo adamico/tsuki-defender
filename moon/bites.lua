@@ -6,7 +6,8 @@ local DEEPEST = 36 -- never reached: the deeper a bite is, the less a further lo
 local Bites = {}
 Bites.__index = Bites
 
-local function cut_of(depth)
+-- How many pixels deep a scar of this depth is cut.
+function Bites.cut_of(depth)
   return math.floor(DEEPEST * (1 - math.exp(-depth * SCALE / DEEPEST)) + 0.5)
 end
 
@@ -54,7 +55,7 @@ function Bites:update()
   self.integrity = moon.integrity
 
   for segment, depth in ipairs(moon.scars.depths) do
-    local before, cut = self.cuts[segment], cut_of(depth)
+    local before, cut = self.cuts[segment], Bites.cut_of(depth)
     if cut ~= before then
       self.cuts[segment] = cut
       for _, pixel in ipairs(self.pixels[segment]) do

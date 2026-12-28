@@ -22,9 +22,11 @@ function Pilot.new(descriptor)
     mass = Numbers.rat.mass,
     radius = Numbers.rat.radius,
   })
-  pilot.pushing = false
+  pilot.asked_move = { x = 0, y = 0 } -- the move asked for in this step
   pilot.health = descriptor.health
   pilot.max_health = descriptor.health
+  pilot.perch = nil -- while it rests on top of the Moon, the way out of the Moon there and the slope
+  pilot.perch_cd = 0 -- seconds before it can perch
   pilot.invuln = 0 -- seconds left in which nothing can hurt it
   return pilot
 end
@@ -70,12 +72,17 @@ function Pilot.hurt(leg, other, x, y)
   leg:emit("pilot_hit", { x = x, y = y, damage = damage, health = pilot.health })
 end
 
+local function is_asking(move)
+  return move.x ~= 0 or move.y ~= 0
+end
+
 function Pilot.fly(leg, move)
   local pilot = leg.pilot
   pilot.invuln = math.max(0, pilot.invuln - STEP)
-  local pushing = move.x ~= 0 or move.y ~= 0
-  if pushing and not pilot.pushing then leg:emit("thrust", { x = pilot.x, y = pilot.y }) end
-  pilot.pushing = pushing
+  if is_asking(move) and not is_asking(pilot.asked_move) then
+    leg:emit("thrust", { x = pilot.x, y = pilot.y })
+  end
+  pilot.asked_move.x, pilot.asked_move.y = move.x, move.y
 
   local steer = move.course and chase or push
   local fx, fy = steer(pilot, move)

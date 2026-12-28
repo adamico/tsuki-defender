@@ -1,5 +1,6 @@
 -- What happens when two bodies touch.
 local Numbers = require("sim.numbers")
+local Perch = require("sim.perch")
 local Physics = require("sim.physics")
 local Pilot = require("sim.pilot")
 
@@ -18,6 +19,7 @@ function BodyContact.strike(leg, a, b)
   local met = Physics.contact_event(b, a, contact)
   if a == leg.pilot then Pilot.hurt(leg, b, met.x, met.y) end
   if b == leg.pilot then Pilot.hurt(leg, a, met.x, met.y) end
+  if a == leg.pilot or b == leg.pilot then Perch.leave(leg.pilot) end
 
   -- both read before either changes
   local energy = Physics.impact_energy(a, b, contact)

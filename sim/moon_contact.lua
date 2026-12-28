@@ -1,6 +1,7 @@
 -- What happens to a body that touches the Moon.
 local Fragment = require("sim.fragment")
 local Numbers = require("sim.numbers")
+local Perch = require("sim.perch")
 local Physics = require("sim.physics")
 local Seats = require("sim.seats")
 
@@ -23,6 +24,8 @@ end
 function MoonContact.strike(leg, body)
   local contact = Physics.contact(leg.moon, body)
   if not contact then return end
+
+  if Perch.touch(leg, body, contact.nx, contact.ny) then return end
 
   local outcome = outcome_of(leg, body, contact)
   if outcome == "crater" or outcome == "burst" then

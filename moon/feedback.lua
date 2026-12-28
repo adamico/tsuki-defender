@@ -7,6 +7,7 @@ local TOPICS = {
   require("moon.feedback.flight"),
   require("moon.feedback.health"),
   require("moon.feedback.impact"),
+  require("moon.feedback.motes"),
   require("moon.feedback.seats"),
   require("moon.feedback.theft"),
   require("moon.feedback.waves"),

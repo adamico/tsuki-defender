@@ -1,11 +1,12 @@
--- The Moon leg (ADR 0016): the game that Play starts. This file only wires
--- things together: the rules are in sim/, what they look and sound like in moon/.
+-- The Moon leg (ADR 0016), as the descriptor it is given has it: Waxing Moon or Waning Moon. This file
+-- only wires things together: the rules are in sim/, what they look and sound like in moon/.
 local MenuItems = require("ui.menu_items")
 local Journey = require("sim.journey")
 local Controls = require("moon.controls")
 local Feedback = require("moon.feedback")
 
 local draw_beam = require("moon.draw_beam")
+local draw_drift = require("moon.draw_drift")
 local draw_edge = require("moon.draw_edge")
 local draw_ending = require("moon.draw_ending")
 local draw_fragments = require("moon.draw_fragments")
@@ -25,16 +26,16 @@ local LINGER = 2 -- seconds the end of the run stays on screen before its end sc
 
 local MoonLeg = {}
 
-function MoonLeg.init(state)
+local function start(state, descriptor)
   MenuItems.back_to_main_menu(state)
   state.particles = {}
   state.smears = {}
-  state.journey = Journey.new({ rng = math.random })
+  state.journey = Journey.new({ rng = math.random, leg = descriptor })
   state.linger = LINGER
   local leg = state.journey.leg
   state.stars = leg.descriptor.starfield and Starfield.init(leg.arena.w, leg.arena.h) or {}
   state.entities = moving_things(leg)
-  -- Aiming goes on past the window's sides, where a click would leave the game. The reticle is the cursor.
+  -- Aiming goes on past the window's sides, where a click would leave the game. The reticle shows the aim.
   input.set_mouse_grabbed(true)
   Music.play(Music.GAMEPLAY)
 end
@@ -52,7 +53,8 @@ local function leave(dt, state)
   state.linger = state.linger - dt
   if state.linger > 0 then return end
   state.run_result = state.journey.result
-  state.run_result.retry_scene = Scene.MOON_LEG
+  state.run_result.retry_scene = state.current_scene
+  Online.post(state, state.run_result)
   Scene.switch_to(state, state.run_result.outcome == "won" and Scene.VICTORY or Scene.GAME_OVER)
 end
 
@@ -82,6 +84,7 @@ function MoonLeg.draw(state)
   draw_thieves(leg)
   draw_invaders(leg)
   draw_seats(leg)
+  draw_drift(leg)
   draw_fuse(leg)
   if leg.pilot_in_play then
     draw_rat(leg)
@@ -94,4 +97,7 @@ function MoonLeg.draw(state)
   Dev.draw_over(state)
 end
 
-return MoonLeg
+-- The scene that plays this descriptor.
+return function(descriptor)
+  return setmetatable({ init = function(state) start(state, descriptor) end }, { __index = MoonLeg })
+end

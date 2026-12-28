@@ -1,19 +1,28 @@
 local MenuItems = require("ui.menu_items")
 local Motion = require("physics.motion")
+local Descriptors = require("sim.descriptors")
 local Numbers = require("sim.numbers")
 local Scene = {}
 
 Scene.FIXED_DT = Numbers.STEP -- defined there because the sim can't read the engine's side
 
 Scene.MAIN_MENU = "main_menu"
-Scene.MOON_LEG = "moon_leg"
+Scene.WAXING_MOON = "waxing_moon"
+Scene.WANING_MOON = "waning_moon"
+Scene.MOON_LEGS = { Scene.WAXING_MOON, Scene.WANING_MOON } -- Play starts one of them, at random
+Scene.LEADERBOARD = "leaderboard"
+Scene.SIGN = "sign"
 Scene.CREDITS = "credits"
 Scene.GAME_OVER = "game_over"
 Scene.VICTORY = "victory"
 
+local play_leg = require("scenes.moon_leg")
 local scenes = {
   [Scene.MAIN_MENU] = require("scenes." .. Scene.MAIN_MENU),
-  [Scene.MOON_LEG] = require("scenes." .. Scene.MOON_LEG),
+  [Scene.WAXING_MOON] = play_leg(Descriptors.WAXING),
+  [Scene.WANING_MOON] = play_leg(Descriptors.WANING),
+  [Scene.LEADERBOARD] = require("scenes." .. Scene.LEADERBOARD),
+  [Scene.SIGN] = require("scenes." .. Scene.SIGN),
   [Scene.CREDITS] = require("scenes." .. Scene.CREDITS),
   [Scene.GAME_OVER] = require("scenes." .. Scene.GAME_OVER),
   [Scene.VICTORY] = require("scenes." .. Scene.VICTORY),

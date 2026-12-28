@@ -1,11 +1,11 @@
 -- Turns the player's devices into the intent the journey is stepped with.
 --
 -- Reads what is held, never what was just pressed: a frame can hold no step, or several.
+local Cursor = require("moon.cursor")
 local Numbers = require("sim.numbers")
 
 local Controls = {}
 
-local DEAD_CIRCLE = Numbers.staff.dead_circle
 local STICK_TURN_RATE = Numbers.staff.stick_turn_rate
 
 local ACTIONS = {
@@ -20,6 +20,7 @@ local on_pad = false
 local on_stick = true      -- on the pad, whether the stick moved the ship last, or the d-pad
 local source             -- the engine's last source, when last read
 local mouse_x, mouse_y   -- where the mouse was when the pad was last in use
+local cursor, cursor_leg -- the cursor, and the leg it is in
 
 local function any(list, held)
   for _, item in ipairs(list) do
@@ -95,18 +96,11 @@ local function stick_aim()
   return { dir = util.vec_normalize({ x = x, y = y }), turn_rate = STICK_TURN_RATE }
 end
 
--- The cursor is a place, so the staff sees no further than that. Too close to where the staff is
--- held, it only shortens how far the staff sees, and names no heading.
-local function mouse_aim(leg)
-  local staff = leg.staff
+-- A new leg's cursor starts where the mouse is, not where the last rat pushed it.
+local function move_cursor(leg)
+  if leg ~= cursor_leg then cursor, cursor_leg = Cursor.new(leg.arena), leg end
   local x, y = input.mouse()
-  x, y = util.clamp(x, 0, leg.arena.w), util.clamp(y, 0, leg.arena.h) -- it can be over the bars
-  local origin_x, origin_y = staff.aim_origin(leg.pilot)
-
-  local aim = { at = { x = x, y = y } }
-  local dx, dy = x - origin_x, y - origin_y
-  if dx * dx + dy * dy > DEAD_CIRCLE ^ 2 then aim.dir = util.vec_normalize({ x = dx, y = dy }) end
-  return aim
+  cursor:move(x, y, leg.staff.aim_origin(leg.pilot))
 end
 
 -- Read from the device in use only: on the keyboard, L2 and R2 are number keys.
@@ -122,8 +116,9 @@ end
 
 function Controls.intent(leg)
   follow_device()
+  move_cursor(leg) -- on the pad too, or it would miss where the rat and the mouse went
   if on_pad then return { move = pad_move(), aim = stick_aim(), verb = verb() } end
-  return { move = push(), aim = mouse_aim(leg), verb = verb() }
+  return { move = push(), aim = cursor:aim(leg.staff.aim_origin(leg.pilot)), verb = verb() }
 end
 
 return Controls

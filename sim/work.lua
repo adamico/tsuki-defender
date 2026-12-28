@@ -10,6 +10,8 @@ local Staff = require("sim.staff")
 local PLUCK_DRIFT = Numbers.work.pluck_drift
 local SPALL_SPEED = Numbers.work.spall_speed
 
+local Work = {}
+
 -- Takes a body off its seat and sends it out at this speed. nx, ny is the way out.
 local function pop_off(body, nx, ny, speed)
   Seats.unlatch(body)
@@ -47,21 +49,22 @@ local function lift(leg, body)
   take_off(leg, body, event.nx, event.ny)
 end
 
--- A piece that finds no scar pops loose with all it carries. The staff lets go of it here and
--- not once everything has moved, since a body over it can knock it back onto its seat before that.
-local function spall(leg, body)
+-- A piece with no scar in reach, or that the soft arc has moved away from, pops loose with all it
+-- carries. The staff lets go of it here and not once everything has moved, since a body over it can
+-- knock it back onto its seat before that.
+function Work.spall(leg, body)
   local event = Seats.rim_event(leg, body)
   event.integrity = body.integrity
   leg:emit("spalled", event)
   pop_off(body, event.nx, event.ny, SPALL_SPEED)
-  Staff.finish(leg)
+  if leg.staff.working == body then Staff.finish(leg) end
 end
 
 -- Presses a piece back into the scars it reaches. What isn't returned is gone, so preventing a wound
 -- is always worth more than mending it.
 local function fuse(leg, body)
   local forecast = Fuse.forecast(leg.moon, body)
-  if #forecast.scars == 0 then return spall(leg, body) end
+  if #forecast.scars == 0 then return Work.spall(leg, body) end
 
   local event = Seats.rim_event(leg, body)
   event.integrity = body.integrity
@@ -82,8 +85,6 @@ local JOBS = {
     push = { seconds = Numbers.work.fuse_seconds, finish = fuse },
   },
 }
-
-local Work = {}
 
 function Work.step(leg)
   local body, verb = leg.staff.working, leg.staff.verb

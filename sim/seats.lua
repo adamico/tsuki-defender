@@ -19,9 +19,18 @@ local function room_between(moon, a, b)
   return math.acos((da * da + db * db - touching * touching) / (2 * da * db))
 end
 
+local function is_lit(moon, angle)
+  return moon:surface_toward(math.cos(angle), math.sin(angle)) == "lit"
+end
+
 -- Where on the rim a latched body sits.
 function Seats.bearing(moon, body)
   return math.atan(body.y - moon.y, body.x - moon.x)
+end
+
+-- Whether the surface under a latched body is still one it can hold on to.
+function Seats.holds(moon, body)
+  return is_lit(moon, Seats.bearing(moon, body))
 end
 
 -- The seats already taken, each with the room `body` must leave it.
@@ -40,7 +49,7 @@ local function taken_seats(leg, body)
 end
 
 local function is_free(moon, seats, angle)
-  if moon:surface_toward(math.cos(angle), math.sin(angle)) ~= "lit" then return false end
+  if not is_lit(moon, angle) then return false end
   for _, seat in ipairs(seats) do
     if gap_between(angle, seat.angle) < seat.room then return false end
   end

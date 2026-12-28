@@ -12,7 +12,7 @@ local function length(n) return n * 640 / 720 end
 local function energy(n) return n * 640 * 640 / (720 * 720) end
 
 local ARENA_SIDE = 720
-local MOON_RADIUS = 176
+local MOON_RADIUS = 176 -- tools/make_moon_texture.py has it too: run `just moon-texture` after a change
 local RAT_HULL = 18
 local RAT_REFERENCE_HULL = 32 -- a rat this wide would weigh 1
 local RAT_SPEED = 300
@@ -36,6 +36,11 @@ return Freeze.deep({
     eat_seconds = 30, -- how long one latched invader takes to eat a whole Moon
   },
 
+  drift = { -- in the pause between two waves
+    warning_seconds = 1, -- before the soft arc starts to move
+    slide_seconds = 2,
+  },
+
   rat = {
     radius = length(RAT_HULL) / 2,
     mass = (RAT_HULL / RAT_REFERENCE_HULL) ^ 2,
@@ -52,6 +57,13 @@ return Freeze.deep({
     spawn_in = { pilot = 0.5, waves = 0.75 },
   },
 
+  perch = { -- the rat at rest on top of the Moon
+    gentle_speed = length(78.75), -- 70 px/s here. A fall with the motor off lands at 66 at most
+    half_width = math.rad(45), -- of the top, to each side
+    into_moon = math.rad(60), -- how far off straight in a move still counts as into the Moon
+    cooldown = 0.4, -- before it can perch again
+  },
+
   contact = {
     elastic = 1, -- off the Moon
     lossy = 0.6, -- between two bodies
@@ -64,6 +76,7 @@ return Freeze.deep({
     reach = length(2 * MOON_RADIUS),
     least_range = length(3 * RAT_HULL),
     dead_circle = length(10),
+    cursor_gap = length(3 * RAT_HULL), -- how near the rat can fly to the mouse's cursor before it pushes it
     stick_turn_rate = 3 * math.pi,
     beam_width = length(RAT_HULL / 2),
     push_speed = length(400),

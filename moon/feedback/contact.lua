@@ -34,6 +34,12 @@ function Contact.each_step(leg)
   end
 end
 
+-- A soft thud. The rat also counts as at the Moon already, so that taking off makes no sound.
+function Contact.on.perched(event)
+  at_moon[event.body] = true
+  Sfx.play(Sfx.ENTITY_BUMP, 0.35, 0.7)
+end
+
 function Contact.on.bump(event)
   if event.other == "moon" then
     if at_moon[event.body] then return end

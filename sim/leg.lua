@@ -3,6 +3,7 @@ local Archetypes = require("sim.archetypes")
 local Arena = require("sim.arena")
 local Body = require("sim.body")
 local BodyContact = require("sim.body_contact")
+local Drift = require("sim.drift")
 local Entry = require("sim.entry")
 local Fragment = require("sim.fragment")
 local Gravity = require("sim.gravity")
@@ -10,6 +11,7 @@ local Invader = require("sim.invader")
 local Moon = require("sim.moon")
 local MoonContact = require("sim.moon_contact")
 local Numbers = require("sim.numbers")
+local Perch = require("sim.perch")
 local Physics = require("sim.physics")
 local Pilot = require("sim.pilot")
 local Seats = require("sim.seats")
@@ -29,7 +31,8 @@ Leg.__index = Leg
 -- `first_wave` is the wave to start at, for a leg that has waves.
 function Leg.new(descriptor, rng, first_wave)
   local tsuki = descriptor.tsuki
-  local moon = tsuki and Moon.new(tsuki, descriptor.arena)
+  local drift = tsuki and descriptor.waves and Drift.new(descriptor.waves, first_wave)
+  local moon = tsuki and Moon.new(tsuki, descriptor.arena, drift and drift.soft)
   local pilot = Pilot.new(descriptor.pilot)
   local spawn_in = descriptor.spawn_in
   return setmetatable({
@@ -44,6 +47,7 @@ function Leg.new(descriptor, rng, first_wave)
     spawning = spawn_in and 0, -- seconds into the pilot's spawn, nil once it is over
     staff = Staff.new(pilot),
     wave = descriptor.waves and Waves.new(descriptor.waves, first_wave),
+    drift = drift, -- nil if the soft arc never changes
     events = {},
     earned = 0, -- score the journey hasn't counted yet
     widest = {}, -- impact parameters, by archetype, once asked for
@@ -110,6 +114,11 @@ function Leg:burst(body, on, nx, ny)
   self:emit("burst", { body = body, archetype = body.name, on = on, x = body.x, y = body.y,
     vx = body.vel.x, vy = body.vel.y, nx = nx, ny = ny })
   Theft.drop(self, body)
+end
+
+-- Whether something keeps this body where it is, so that it neither falls nor moves.
+local function at_rest(body)
+  return body.latched or body.perch
 end
 
 -- A dead body touches nothing, and neither does one sinking into the Moon.
@@ -193,21 +202,23 @@ function Leg:step(intent)
     self:spawn_pilot()
   elseif self.wave then
     Waves.step(self)
+    if self.drift then Drift.step(self) end
   end
   if not self.pilot_in_play then intent = NO_INTENT end
 
   for _, body in ipairs(self.bodies) do
     body.force.x, body.force.y = 0, 0
-    if self.gravity and not body.latched then self.gravity:pull(body) end
+    if self.gravity and not at_rest(body) then self.gravity:pull(body) end
     if self.gravity then Theft.run(self, body) end
   end
   Staff.step(self, intent)
   Work.step(self)
   if self.staff.held then Theft.drop(self, self.staff.held) end
+  Perch.step(self, intent.move or NO_MOVE)
   Pilot.fly(self, intent.move or NO_MOVE)
 
   for _, body in ipairs(self.bodies) do
-    if not body.latched then Physics.integrate(body) end
+    if not at_rest(body) then Physics.integrate(body) end
     body.slip_cd = math.max(0, body.slip_cd - STEP)
   end
   for _, body in ipairs(self.bodies) do
